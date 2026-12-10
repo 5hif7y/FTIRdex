@@ -10,6 +10,14 @@
 
 #ifdef _WIN32
   #include <windows.h>
+#else
+  #include <strings.h>
+  #ifndef _stricmp
+    #define _stricmp strcasecmp
+  #endif
+  #ifndef stricmp
+    #define stricmp strcasecmp
+  #endif
 #endif
 
 void update_dynamic_fonts(int window_width) {
