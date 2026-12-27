@@ -2,44 +2,10 @@
 
 #include "gui_render.h"
 #include "app_state.h"
+#include "theme.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-
-uint32_t get_theme_color(uint32_t color) {
-    if (!theme_light) {
-        // Adjust dark theme colors for high aesthetics and deuteranopia/protanopia daltonism support
-        if (color == COLOR_ALERT_GREEN) return COLOR_ALERT_GREEN_ALT; // Bright green -> Mint/emerald green (highly visible for red-green colorblindness)
-        if (color == COLOR_ALERT_RED) return COLOR_ALERT_RED_ALT; // Bright red -> High-contrast Coral/Vermillion
-        return color;
-    }
-    
-    uint8_t a = (color >> 24) & 0xFF;
-    uint8_t r = (color >> 16) & 0xFF;
-    uint8_t g = (color >> 8) & 0xFF;
-    uint8_t b = color & 0xFF;
-    
-    // Specially selected pre-defined colors for Light Mode (Sleek Slate/Light Theme & Colorblind Accessibility):
-    if (color == COLOR_DARK_BG) return COLOR_LIGHT_BG; // Main background -> Very soft clean off-white
-    if (color == COLOR_DARK_HEADER) return COLOR_LIGHT_HEADER; // Header bar -> Elegant light gray
-    if (color == COLOR_DARK_ZOOM_BG) return COLOR_LIGHT_ZOOM_BG; // Zoom background -> Pure White
-    if (color == COLOR_DARK_ACCENT) return COLOR_LIGHT_ACCENT; // Selection/Active -> Premium dark blue
-    if (color == COLOR_DARK_HOVER) return COLOR_LIGHT_HOVER; // Hover/List selected -> Light gray
-    if (color == COLOR_DARK_BORDER) return COLOR_LIGHT_BORDER; // Borders -> Neutral light gray
-    if (color == COLOR_DARK_BORDER_INNER) return COLOR_LIGHT_BORDER_INNER; // Inner borders -> Neutral medium gray
-    if (color == COLOR_DARK_PANEL_ALT) return COLOR_LIGHT_HEADER;
-    
-    // Text and Indicator colors in Light Mode (High Contrast & Colorblind Friendly)
-    if (color == COLOR_WHITE) return COLOR_LIGHT_TEXT_PRIMARY; // White text -> Dark slate black
-    if (color == COLOR_TEXT_MUTED) return COLOR_LIGHT_TEXT_SECONDARY; // Light gray text -> Slate gray text
-    if (color == COLOR_TEXT_DARK) return COLOR_LIGHT_TEXT_MUTED; // Dark gray text -> Medium slate gray
-    if (color == COLOR_ALERT_GREEN) return COLOR_ALERT_GREEN_LIGHT; // Bright green -> Deep teal green (distinguishable from red for protanopes)
-    if (color == COLOR_ALERT_RED) return COLOR_ALERT_RED_LIGHT; // Bright red -> Deep crimson/vermillion
-    if (color == COLOR_CYAN) return COLOR_CYAN_LIGHT; // Bright cyan -> Dark turquoise
-    
-    // Fallback: Algorithmic inversion
-    return (a << 24) | ((255 - r) << 16) | ((255 - g) << 8) | (255 - b);
-}
 
 static void GW_Clear_themed(GW_Window* win, uint32_t color) {
     (GW_Clear)(win, get_theme_color(color));
@@ -353,6 +319,14 @@ static void draw_zoom_csv(GW_Window* win) {
     GW_Present(win);
 }
 
+// "Editar tema..." button of the menu, also used for its clicks
+void theme_button_rect(int* x, int* y, int* w, int* h) {
+    *w = (int)(200 * zoom_scale);
+    *h = (int)(30 * zoom_scale);
+    *x = (ww / 2) + (int)(20 * zoom_scale) + ((int)(320 * zoom_scale) - *w) / 2;
+    *y = 150 + (int)(132 * zoom_scale);
+}
+
 static void draw_zoom_menu(GW_Window* win) {
     GW_Clear(win, COLOR_DARK_ZOOM_BG);
     
@@ -419,7 +393,7 @@ static void draw_zoom_menu(GW_Window* win) {
         draw_text_utf8(win, zf, rx + (int)(20 * zoom_scale), ty + 4 * dy, "Versión: 0.0.5", COLOR_CYAN);
 
         if (title_f != zf) GW_FreeFont(title_f);
-    } else if (menu_active_subview == 2) { // Colores de Interfaz (Stub)
+    } else if (menu_active_subview == 2) { // Colores de Interfaz
         int rx = (ww / 2) + (int)(20 * zoom_scale);
         int ry = 150;
         int rw = (int)(320 * zoom_scale);
@@ -436,8 +410,13 @@ static void draw_zoom_menu(GW_Window* win) {
         int ty = ry + (int)(60 * zoom_scale);
         int dy = (int)(24 * zoom_scale);
         draw_text_utf8(win, zf, rx + (int)(20 * zoom_scale), ty, "Configuración de Colores (.ini)", COLOR_WHITE);
-        draw_text_utf8(win, zf, rx + (int)(20 * zoom_scale), ty + dy, "(Próximamente disponible)", COLOR_TEXT_DARK);
-        draw_text_utf8(win, zf, rx + (int)(20 * zoom_scale), ty + 2 * dy, "Paleta Actual: Dark-Tech-Modern", COLOR_CYAN);
+        draw_text_utf8(win, zf, rx + (int)(20 * zoom_scale), ty + dy, "O click derecho en el botón de sol/luna", COLOR_TEXT_DARK);
+
+        int bx, by, bw, bh;
+        theme_button_rect(&bx, &by, &bw, &bh);
+        GW_FillRect(win, bx, by, bw, bh, COLOR_DARK_HEADER);
+        GW_DrawRect(win, bx, by, bw, bh, COLOR_DARK_BORDER);
+        draw_text_button_centered(win, zf, bx, by, bw, bh, "Editar tema...", COLOR_CYAN);
 
         if (title_f != zf) GW_FreeFont(title_f);
     }
@@ -502,6 +481,10 @@ void draw_interface(GW_Window* win) {
     }
     if (zoom_mode == 4) {
         draw_zoom_menu(win);
+        return;
+    }
+    if (zoom_mode == 5) {
+        theme_editor_draw(win, ui_font, ww, wh);
         return;
     }
 

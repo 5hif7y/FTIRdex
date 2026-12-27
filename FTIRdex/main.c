@@ -4,6 +4,7 @@
 #include "gui_render.h"
 #include "python_runner.h"
 #include "gw_internal.h"
+#include "theme.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -77,6 +78,7 @@ int main(int argc, char* argv[]) {
 
     // 1.5 Initialize Default VFS FTIRzip path
     init_default_project_zip();
+    theme_load(theme_user_path());
 
     // If a project file (.ftirzip) was passed as command-line argument, load it!
     if (argc > 1) {
@@ -140,11 +142,15 @@ int main(int argc, char* argv[]) {
                 if (splitter_x > ww - 300) splitter_x = ww - 300;
                 draw_interface(app_win);
             }
+            if (zoom_mode == 5 && theme_editor_mouse_move(ev.mouse_motion.x, ev.mouse_motion.y, ww, wh)) {
+                draw_interface(app_win);
+            }
         }
 
         if (ev.type == GW_EVENT_MOUSE_BUTTON_UP) {
             if (ev.mouse_button.button == 1) {
                 is_dragging_splitter = 0;
+                theme_editor_mouse_up();
             }
         }
 
@@ -236,11 +242,23 @@ int main(int argc, char* argv[]) {
                         } else if (clicked_menu_item == 5) { // Salir
                             break;
                         } else {
+                            int bx, by, bw, bh;
+                            theme_button_rect(&bx, &by, &bw, &bh);
+                            if (menu_active_subview == 2 && mx >= bx && mx <= bx + bw && my >= by && my <= by + bh) {
+                                theme_editor_open(theme_light);
+                                zoom_mode = 5;
+                                draw_interface(app_win);
+                                continue;
+                            }
                             // Clicked outside menu items
                             zoom_mode = 0;
                             menu_active_subview = 0;
                             draw_interface(app_win);
                         }
+                        continue;
+                    }
+                    if (zoom_mode == 5 && theme_editor_mouse_down(mx, my, ww, wh)) {
+                        draw_interface(app_win);
                         continue;
                     }
                     if (zoom_mode == 2) {
@@ -390,6 +408,14 @@ int main(int argc, char* argv[]) {
                         }
                     }
                 }
+                continue;
+            }
+
+            // Right click on the theme toggle: theme editor
+            if (btn == 3 && mx >= 44 && mx <= 70 && my >= 8 && my <= 34) {
+                theme_editor_open(theme_light);
+                zoom_mode = 5;
+                draw_interface(app_win);
                 continue;
             }
 

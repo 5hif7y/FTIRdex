@@ -36,6 +36,7 @@ FTIRdex/
 ├── FTIRdex/                   # Main C application and UI logic
 │   ├── app_state.h/.c         # Application state and processing logic
 │   ├── gui_render.h/.c        # UI rendering and drawing
+│   ├── theme.h/.c             # Interface colors, theme.ini file and theme editor
 │   ├── main.c                 # Application entry point and event loop
 │   ├── python_runner.h/.c     # Runs the Python backend through the official C API
 │   ├── tests/                 # Headless C tests (CTest)
