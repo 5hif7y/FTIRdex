@@ -4,6 +4,7 @@
 #include "gw.h"
 
 // Core UI Rendering API
+GW_Font* load_font(const char* path, float size);
 void draw_interface(GW_Window* win);
 
 // Helpers

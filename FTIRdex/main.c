@@ -3,7 +3,6 @@
 #include "app_state.h"
 #include "gui_render.h"
 #include "python_runner.h"
-#include "gw_internal.h"
 #include "theme.h"
 #include <stdio.h>
 #include <stdlib.h>
@@ -32,23 +31,23 @@ void update_dynamic_fonts(int window_width) {
     float ui_size = 11.0f * scale;
     float title_size = 12.5f * scale;
     
-    ui_font = GW_LoadFont("JetBrainsMono-Regular.ttf", ui_size);
+    ui_font = load_font("JetBrainsMono-Regular.ttf", ui_size);
     if (!ui_font) {
-        ui_font = GW_LoadFont("Segoe UI", ui_size * 1.09f);
+        ui_font = load_font("Segoe UI", ui_size * 1.09f);
     }
     if (!ui_font) {
-        ui_font = GW_LoadFont("Consolas", ui_size * 1.09f);
+        ui_font = load_font("Consolas", ui_size * 1.09f);
     }
     
-    title_font = GW_LoadFont("JetBrainsMono-Regular.ttf", title_size);
+    title_font = load_font("JetBrainsMono-Regular.ttf", title_size);
     if (!title_font) {
-        title_font = GW_LoadFont("Segoe UI Semibold", title_size * 1.08f);
+        title_font = load_font("Segoe UI Semibold", title_size * 1.08f);
     }
     if (!title_font) {
-        title_font = GW_LoadFont("Segoe UI", title_size * 1.08f);
+        title_font = load_font("Segoe UI", title_size * 1.08f);
     }
     if (!title_font) {
-        title_font = GW_LoadFont("Consolas", title_size * 1.08f);
+        title_font = load_font("Consolas", title_size * 1.08f);
     }
     
     // Recalculate font height
@@ -99,24 +98,8 @@ int main(int argc, char* argv[]) {
     // 3. Load UI Fonts dynamically
     update_dynamic_fonts(ww);
 
-    // 4. Set Application Custom Icon (Win32 Specific)
-#ifdef _WIN32
-    {
-        HWND hwnd = (HWND)app_win->hwnd;
-        HICON hIcon = (HICON)LoadImageW(GetModuleHandleW(NULL), MAKEINTRESOURCEW(1), IMAGE_ICON, 32, 32, LR_DEFAULTCOLOR);
-        HICON hIconSm = (HICON)LoadImageW(GetModuleHandleW(NULL), MAKEINTRESOURCEW(1), IMAGE_ICON, 16, 16, LR_DEFAULTCOLOR);
-        if (hIcon) {
-            SendMessageW(hwnd, WM_SETICON, ICON_BIG, (LPARAM)hIcon);
-        } else {
-            char err_msg[256];
-            snprintf(err_msg, sizeof(err_msg), "LoadImageW (Big) failed. Error: %lu", GetLastError());
-            MessageBoxA(hwnd, err_msg, "FTIRdex Resource Debug", MB_OK | MB_ICONWARNING);
-        }
-        if (hIconSm) {
-            SendMessageW(hwnd, WM_SETICON, ICON_SMALL, (LPARAM)hIconSm);
-        }
-    }
-#endif
+    // 4. The window icon is resource 1 of the executable (resource.rc):
+    //    libnativegui sets it when it creates the window.
 
     GW_ShowWindow(app_win, 1);
     draw_interface(app_win);
@@ -262,8 +245,8 @@ int main(int argc, char* argv[]) {
                         continue;
                     }
                     if (zoom_mode == 2) {
-                        GW_Font* zf = GW_LoadFont("Segoe UI", 12.0f * zoom_scale);
-                        if (!zf) zf = GW_LoadFont("Consolas", 12.0f * zoom_scale);
+                        GW_Font* zf = load_font("Segoe UI", 12.0f * zoom_scale);
+                        if (!zf) zf = load_font("Consolas", 12.0f * zoom_scale);
                         int box_size = (int)(16 * zoom_scale);
                         int item_spacing = (int)(32 * zoom_scale);
                         int panel_w = (int)(500 * zoom_scale);
