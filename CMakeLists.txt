@@ -28,6 +28,8 @@ target_compile_definitions(FTIRdex PRIVATE FTIRDEX_VERSION="${FTIRDEX_VERSION}")
 # Windows resource files and subsystem configuration
 if(WIN32)
     target_sources(FTIRdex PRIVATE FTIRdex/resource.rc)
+    string(REPLACE "." "," FTIRDEX_VERSION_COMMAS "${FTIRDEX_VERSION}")
+    set_source_files_properties(FTIRdex/resource.rc PROPERTIES COMPILE_DEFINITIONS "FTIRDEX_VERSION_COMMAS=${FTIRDEX_VERSION_COMMAS}")
     set_target_properties(FTIRdex PROPERTIES WIN32_EXECUTABLE TRUE)
 endif()
 
