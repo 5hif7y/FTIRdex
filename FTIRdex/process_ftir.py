@@ -3,6 +3,8 @@ import os
 import json
 import argparse
 import numpy as np
+import matplotlib
+matplotlib.use("Agg")  # only writes files; it runs outside the main thread
 import matplotlib.pyplot as plt
 
 # Add local library path to sys.path so we don't depend on PYTHONPATH environment variable
