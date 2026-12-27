@@ -18,4 +18,8 @@ const char* python_last_error(void);
 // Folder of the Python in use (UTF-8), or "" if it is the one the system found.
 const char* python_home(void);
 
+// Packages of requirements.txt that were not found when the last script failed,
+// separated by spaces as pip takes them, or "".
+const char* python_missing_packages(void);
+
 #endif // PYTHON_RUNNER_H

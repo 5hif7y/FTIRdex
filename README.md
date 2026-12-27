@@ -39,6 +39,7 @@ FTIRdex/
 │   ├── theme.h/.c             # Interface colors, theme.ini file and theme editor
 │   ├── main.c                 # Application entry point and event loop
 │   ├── python_runner.h/.c     # Runs the Python backend through the official C API
+│   ├── python_select.h/.c     # Chooses between the installed versions of Python
 │   ├── tests/                 # Headless C tests (CTest)
 │   ├── process_ftir.py        # Numerical analysis and plotting backend
 │   ├── make_ico.py             # Local PNG-to-ICO icon generation script
@@ -48,6 +49,7 @@ FTIRdex/
 ├── libzipvfs/                 # Virtual filesystem library
 ├── Docs/                      # Project documentation
 │   └── recuperacion-historica # Historical recovery material
+├── requirements.txt           # Packages of the Python backend
 ├── CMakeLists.txt             # Cross-platform CMake build configuration
 ├── build.bat                  # Quick MSVC build script
 ├── installer.iss              # Inno Setup packaging script
@@ -65,7 +67,7 @@ FTIRdex/
 The numerical backend requires **Python 3.9 or newer** together with the following packages:
 
 ```sh
-pip install numpy scipy matplotlib pillow
+python -m pip install -r requirements.txt
 ```
 
 For development and testing:
@@ -74,7 +76,7 @@ For development and testing:
 pip install pytest
 ```
 
-At present, Python must be installed separately on the target system (64-bit, from python.org). FTIRdex loads it in-process through the official Python C API: it uses the highest version registered on the system, or the one in a `python` folder next to `FTIRdex.exe` if that is newer. Install the packages in that version; if one is missing, the error message shows which Python was used.
+At present, Python must be installed separately on the target system (64-bit, from python.org). FTIRdex loads it in-process through the official Python C API: among the versions registered on the system and an optional `python` folder next to `FTIRdex.exe`, it uses the highest one that has these packages. If none has them, a message shows which Python was chosen, what is missing and the command to install it.
 
 Building also needs the headers and libraries that the python.org installer includes (`libpython3-dev` on Debian/Ubuntu). To run the C tests: `ctest --test-dir build -C Release`.
 

@@ -16,6 +16,7 @@
 
 #ifdef _WIN32
   #include <windows.h>
+  #include "python_select.h"
 #else
   #include <pthread.h>
   #include <unistd.h>
@@ -23,56 +24,20 @@
 
 static char last_error[512] = "";
 static char home_utf8[1024] = "";
+static char missing[128] = "";
 
 const char* python_last_error(void) { return last_error; }
 const char* python_home(void) { return home_utf8; }
+const char* python_missing_packages(void) { return missing; }
 
 static void set_error(const char* msg) {
     snprintf(last_error, sizeof(last_error), "%s", msg);
 }
 
 #ifdef _WIN32
-// ---------------------------------------------------------------------------
-// Which Python: the highest version among the ones registered by their
-// installer (PEP 514) and an optional copy in "<app folder>\python".
-// ---------------------------------------------------------------------------
-#define PY_MIN_MINOR 9
-
-typedef struct {
-    int minor;
-    wchar_t dir[MAX_PATH];
-} python_install;
-
-// Minor version of the python3XX.dll in dir, or -1
-static int minor_in_dir(const wchar_t* dir) {
-    wchar_t pattern[MAX_PATH + 16];
-    _snwprintf(pattern, MAX_PATH + 16, L"%ls\\python3*.dll", dir);
-    pattern[MAX_PATH + 15] = L'\0';
-
-    int best = -1;
-    WIN32_FIND_DATAW fd;
-    HANDLE h = FindFirstFileW(pattern, &fd);
-    if (h == INVALID_HANDLE_VALUE) return -1;
-    do {
-        // Rejects python3.dll, and the python3XXt.dll of free-threaded builds
-        wchar_t* end = NULL;
-        long minor = wcstol(fd.cFileName + 7, &end, 10);
-        if (end != fd.cFileName + 7 && _wcsicmp(end, L".dll") == 0 && minor > best) best = (int)minor;
-    } while (FindNextFileW(h, &fd));
-    FindClose(h);
-    return best;
-}
-
-static void consider_dir(python_install* best, const wchar_t* dir) {
-    int minor = minor_in_dir(dir);
-    if (minor >= PY_MIN_MINOR && minor > best->minor) {
-        best->minor = minor;
-        wcsncpy(best->dir, dir, MAX_PATH - 1);
-        best->dir[MAX_PATH - 1] = L'\0';
-    }
-}
-
-static void consider_registry(python_install* best, HKEY root) {
+// Which Python: the ones registered by their installer (PEP 514) and an
+// optional copy in "<app folder>\python". See python_select.h for the order.
+static void consider_registry(python_install* best, HKEY root, const wchar_t* user_base) {
     HKEY core;
     if (RegOpenKeyExW(root, L"Software\\Python\\PythonCore", 0, KEY_READ, &core) != ERROR_SUCCESS) return;
 
@@ -88,7 +53,7 @@ static void consider_registry(python_install* best, HKEY root) {
         if (RegGetValueW(core, sub, NULL, RRF_RT_REG_SZ, NULL, dir, &bytes) != ERROR_SUCCESS) continue;
         size_t n = wcslen(dir);
         if (n > 0 && (dir[n - 1] == L'\\' || dir[n - 1] == L'/')) dir[n - 1] = L'\0';
-        if (dir[0]) consider_dir(best, dir);
+        if (dir[0]) python_consider_dir(best, dir, user_base);
     }
     RegCloseKey(core);
 }
@@ -96,18 +61,25 @@ static void consider_registry(python_install* best, HKEY root) {
 // python3.dll is delay-loaded (see CMakeLists.txt): it has to be in memory
 // before the first call to the C API. Returns 0 if there is no Python.
 static int load_python_dll(void) {
-    python_install best = { -1, L"" };
+    python_install best = { -1, 0, L"" };
+
+    // Where pip install --user puts the packages
+    wchar_t user_base[MAX_PATH] = L"";
+    DWORD n = GetEnvironmentVariableW(L"APPDATA", user_base, MAX_PATH - 8);
+    if (n > 0 && n < MAX_PATH - 8) wcscat(user_base, L"\\Python");
+    else user_base[0] = L'\0';
+    const wchar_t* user = user_base[0] ? user_base : NULL;
 
     wchar_t app[MAX_PATH] = L"";
     if (GetModuleFileNameW(NULL, app, MAX_PATH - 8)) {
         wchar_t* slash = wcsrchr(app, L'\\');
         if (slash) {
             wcscpy(slash, L"\\python");
-            consider_dir(&best, app);
+            python_consider_dir(&best, app, user);
         }
     }
-    consider_registry(&best, HKEY_CURRENT_USER);
-    consider_registry(&best, HKEY_LOCAL_MACHINE);
+    consider_registry(&best, HKEY_CURRENT_USER, user);
+    consider_registry(&best, HKEY_LOCAL_MACHINE, user);
 
     // Not registered (conda, for instance): whatever is in the PATH
     if (best.minor < 0) return LoadLibraryW(L"python3.dll") != NULL;
@@ -142,6 +114,27 @@ static int start_python(void) {
     PyEval_SaveThread(); // release the GIL: the scripts run in worker threads
     started = 1;
     return 1;
+}
+
+// Asks the running Python itself, so that every place it looks in counts
+static void find_missing_packages(void) {
+    static const char* const packages[][2] = { // import name, pip name
+        { "numpy", "numpy" }, { "scipy", "scipy" }, { "matplotlib", "matplotlib" }, { "PIL", "pillow" }
+    };
+    PyObject* util = PyImport_ImportModule("importlib.util");
+    PyObject* none = Py_BuildValue("");
+    for (int i = 0; util && i < 4; i++) {
+        PyObject* spec = PyObject_CallMethod(util, "find_spec", "s", packages[i][0]);
+        if (spec == none) {
+            size_t used = strlen(missing);
+            snprintf(missing + used, sizeof(missing) - used, "%s%s", used ? " " : "", packages[i][1]);
+        }
+        Py_XDECREF(spec);
+        PyErr_Clear();
+    }
+    Py_XDECREF(none);
+    Py_XDECREF(util);
+    PyErr_Clear();
 }
 
 // Turns the pending exception into an exit code, as python.exe does.
@@ -215,7 +208,10 @@ static int run_main(const char** argv) {
     result = kwargs ? PyObject_Call(run_path, args, kwargs) : NULL;
     if (result) code = 0;
 done:
-    if (!result && PyErr_Occurred()) code = exit_code_from_exception();
+    if (!result && PyErr_Occurred()) {
+        code = exit_code_from_exception();
+        if (code != 0) find_missing_packages();
+    }
     Py_XDECREF(result);
     Py_XDECREF(kwargs);
     Py_XDECREF(args);
@@ -243,7 +239,7 @@ static DWORD WINAPI worker(LPVOID param) {
 }
 
 int python_run_script(const char* argv[], void (*pump)(void)) {
-    last_error[0] = '\0';
+    last_error[0] = missing[0] = '\0';
     if (!argv || !argv[0] || !start_python()) return -1;
 
     run_job job = { argv, 1 };
@@ -275,7 +271,7 @@ static void* worker(void* param) {
 }
 
 int python_run_script(const char* argv[], void (*pump)(void)) {
-    last_error[0] = '\0';
+    last_error[0] = missing[0] = '\0';
     if (!argv || !argv[0] || !start_python()) return -1;
 
     posix_job p = { { argv, 1 }, 0, PTHREAD_MUTEX_INITIALIZER };

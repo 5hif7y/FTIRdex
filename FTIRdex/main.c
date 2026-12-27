@@ -747,8 +747,16 @@ int main(int argc, char* argv[]) {
 
                     } else {
                         char msg[2048];
-                        snprintf(msg, sizeof(msg), "El pipeline de Python fallo con codigo de salida %d.\n%s\n\nPython: %s\nVerifique que las dependencias (numpy, scipy, matplotlib) esten instaladas en ese Python.",
-                                 result, python_last_error(), python_home()[0] ? python_home() : "(no encontrado en el registro)");
+                        const char* home = python_home();
+                        const char* missing = python_missing_packages();
+                        if (missing[0]) {
+                            int quote = strchr(home, ' ') != NULL;
+                            snprintf(msg, sizeof(msg), "A Python le faltan paquetes que FTIRdex necesita: %s\n\nPython elegido: %s\n\nPara instalarlos, ejecute en el Símbolo del sistema (cmd):\n\n%s%s%s%s -m pip install %s\n\nDespués cierre y vuelva a abrir FTIRdex. (Ctrl+C copia este mensaje.)",
+                                     missing, home[0] ? home : "el del PATH", quote ? "\"" : "", home, home[0] ? "\\python.exe" : "python", quote ? "\"" : "", missing);
+                        } else {
+                            snprintf(msg, sizeof(msg), "El procesamiento en Python falló (código %d).\n\n%s\n\nPython: %s",
+                                     result, python_last_error(), home[0] ? home : "no encontrado en el registro");
+                        }
                         wchar_t wmsg[2048];
                         GW_UTF8ToWide(msg, wmsg, 2048);
                         GW_ShowMessageBox(app_win, "Error de Procesamiento", wmsg, NULL, 0);
