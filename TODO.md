@@ -2,8 +2,6 @@
 
 ## 1. Extender FTIRdex:
 
-  1.1. **Agregar** soporte de temas personalizables en un archivo `.ini` (actualmente solo uno *hardcodeado*, con modo oscuro y claro)
-
   1.2. **Auditar**: Algunos strings sobresalen de su cuadro, como "Visor CSV - Muestra 1/1"
 
   1.3. **Embeber** un interprete Python en la aplicación

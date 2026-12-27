@@ -12,5 +12,6 @@ void draw_text_button_centered(GW_Window* win, GW_Font* font, int bx, int by, in
 void draw_text_truncated(GW_Window* win, GW_Font* font, int x, int y, const char* text, int max_w, uint32_t color);
 void draw_image_fit(GW_Window* win, GW_Image* img, int dx, int dy, int dw, int dh);
 void compute_header_layout(int ww);
+void theme_button_rect(int* x, int* y, int* w, int* h);
 
 #endif // GUI_RENDER_H

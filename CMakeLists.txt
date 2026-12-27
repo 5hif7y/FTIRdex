@@ -19,6 +19,7 @@ add_executable(FTIRdex
     FTIRdex/main.c
     FTIRdex/app_state.c
     FTIRdex/gui_render.c
+    FTIRdex/theme.c
 )
 
 # Include directories
@@ -29,6 +30,15 @@ target_compile_definitions(FTIRdex PRIVATE FTIRDEX_VERSION="${FTIRDEX_VERSION}")
 if(WIN32)
     target_sources(FTIRdex PRIVATE FTIRdex/resource.rc)
     set_target_properties(FTIRdex PROPERTIES WIN32_EXECUTABLE TRUE)
+endif()
+
+# Headless test of the themes: ctest --test-dir build -C Release
+include(CTest)
+if(BUILD_TESTING)
+    add_executable(test_theme FTIRdex/tests/test_theme.c FTIRdex/theme.c)
+    target_include_directories(test_theme PRIVATE libnativegui FTIRdex)
+    target_link_libraries(test_theme PRIVATE nativegui)
+    add_test(NAME theme COMMAND test_theme)
 endif()
 
 # Link with nativegui and zipvfs static libraries
