@@ -37,7 +37,8 @@ FTIRdex/
 │   ├── app_state.h/.c         # Application state and processing logic
 │   ├── gui_render.h/.c        # UI rendering and drawing
 │   ├── main.c                 # Application entry point and event loop
-│   ├── iprocesses.h           # Asynchronous process execution API
+│   ├── python_runner.h/.c     # Runs the Python backend through the official C API
+│   ├── tests/                 # Headless C tests (CTest)
 │   ├── process_ftir.py        # Numerical analysis and plotting backend
 │   ├── make_ico.py             # Local PNG-to-ICO icon generation script
 │   └── resource.rc            # Windows resource definition
@@ -72,7 +73,9 @@ For development and testing:
 pip install pytest
 ```
 
-At present, Python must be installed separately on the target system.
+At present, Python must be installed separately on the target system (64-bit, from python.org). FTIRdex loads it in-process through the official Python C API: it uses the highest version registered on the system, or the one in a `python` folder next to `FTIRdex.exe` if that is newer. Install the packages in that version; if one is missing, the error message shows which Python was used.
+
+Building also needs the headers and libraries that the python.org installer includes (`libpython3-dev` on Debian/Ubuntu). To run the C tests: `ctest --test-dir build -C Release`.
 
 A future release may bundle a small Python distribution so that end users do not need to manage the Python runtime and dependencies manually.
 

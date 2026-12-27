@@ -1,6 +1,6 @@
 #include "app_state.h"
 #include "gui_render.h"
-#include "iprocesses.h"
+#include "python_runner.h"
 #include "zipvfs.h"
 #include <stdio.h>
 #include <stdlib.h>
@@ -121,37 +121,26 @@ const char* get_mode_display_name(int idx) {
     return "";
 }
 
-int run_python_pump_events(const char* argv[]) {
-    iprocess_t proc;
-    if (!iprocess_spawn(&proc, NULL, argv)) {
-        return -1;
-    }
-    while (iprocess_poll(&proc)) {
-        GW_Event ev;
-        while (GW_PollEvent(&ev)) {
-            if (ev.type == GW_EVENT_QUIT) {
-                iprocess_terminate(&proc);
-                iprocess_close(&proc);
-                exit(0);
-            }
-            if (ev.type == GW_EVENT_WINDOW_RESIZE) {
-                ww = ev.resize.width;
-                wh = ev.resize.height;
-                draw_interface(app_win);
-            }
-            if (ev.type == GW_EVENT_WINDOW_EXPOSE) {
-                draw_interface(app_win);
-            }
+// Keeps the window alive while a Python script runs
+static void pump_window_events(void) {
+    GW_Event ev;
+    while (GW_PollEvent(&ev)) {
+        if (ev.type == GW_EVENT_QUIT) {
+            exit(0);
         }
-#ifdef _WIN32
-        Sleep(15);
-#else
-        usleep(15000);
-#endif
+        if (ev.type == GW_EVENT_WINDOW_RESIZE) {
+            ww = ev.resize.width;
+            wh = ev.resize.height;
+            draw_interface(app_win);
+        }
+        if (ev.type == GW_EVENT_WINDOW_EXPOSE) {
+            draw_interface(app_win);
+        }
     }
-    int exit_code = proc.exit_code;
-    iprocess_close(&proc);
-    return exit_code;
+}
+
+int run_python_pump_events(const char* argv[]) {
+    return python_run_script(argv, pump_window_events);
 }
 
 void copy_file(const char* src, const char* dst) {
@@ -256,7 +245,6 @@ void regenerate_superposition() {
 
     const char* argv[64];
     int argc = 0;
-    argv[argc++] = "python";
     argv[argc++] = py_script_path;
     argv[argc++] = "--superimpose-files";
     

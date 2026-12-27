@@ -3,6 +3,8 @@ import os
 import json
 import argparse
 import numpy as np
+import matplotlib
+matplotlib.use("Agg")  # only writes files; it runs outside the main thread
 import matplotlib.pyplot as plt
 
 # Add local library path to sys.path so we don't depend on PYTHONPATH environment variable
@@ -122,6 +124,8 @@ def annotate_plot(ax, groups_dict, space, mode, groups_db, y_min, y_max):
                 ax.text(center_w, y_text_pos - 0.02 * y_range, g_name, rotation=270, color='blue', ha='center', va='top', fontsize=10, fontweight='bold')
 
 def main():
+    # FTIRdex keeps the interpreter between runs: drop figures left by a failed plot
+    plt.close('all')
     parser = argparse.ArgumentParser(description="Consolidated FTIR Spectral Processing Tool")
     parser.add_argument('--files', nargs='*', default=[], help="Paths to raw spectra files to process individually")
     parser.add_argument('--labels', nargs='*', default=[], help="Labels corresponding to files")

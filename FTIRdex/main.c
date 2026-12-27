@@ -2,6 +2,7 @@
 
 #include "app_state.h"
 #include "gui_render.h"
+#include "python_runner.h"
 #include "gw_internal.h"
 #include <stdio.h>
 #include <stdlib.h>
@@ -638,7 +639,6 @@ int main(int argc, char* argv[]) {
 
                     const char* argv[128];
                     int argc = 0;
-                    argv[argc++] = "python";
                     argv[argc++] = py_script_path;
                     
                     argv[argc++] = "--files";
@@ -720,8 +720,11 @@ int main(int argc, char* argv[]) {
 
 
                     } else {
-                        wchar_t wmsg[256];
-                        swprintf(wmsg, sizeof(wmsg)/sizeof(wchar_t), L"El pipeline de Python fallo con codigo de salida %d. Verifique que Python y las dependencias (matplotlib, numpy, pandas) esten instaladas.", result);
+                        char msg[2048];
+                        snprintf(msg, sizeof(msg), "El pipeline de Python fallo con codigo de salida %d.\n%s\n\nPython: %s\nVerifique que las dependencias (numpy, scipy, matplotlib) esten instaladas en ese Python.",
+                                 result, python_last_error(), python_home()[0] ? python_home() : "(no encontrado en el registro)");
+                        wchar_t wmsg[2048];
+                        GW_UTF8ToWide(msg, wmsg, 2048);
                         GW_ShowMessageBox(app_win, "Error de Procesamiento", wmsg, NULL, 0);
                     }
 
