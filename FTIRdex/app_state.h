@@ -50,7 +50,7 @@ extern int is_processing;
 extern char app_dir[512];
 extern int ww;
 extern int wh;
-extern struct GW_Window* app_win;
+extern GW_Window* app_win;
 
 extern FuncGroup groups[MAX_GROUPS];
 extern int ngroups;

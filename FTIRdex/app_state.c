@@ -16,7 +16,7 @@
 int is_processing = 0;
 int ww = 1100;
 int wh = 750;
-struct GW_Window* app_win = NULL;
+GW_Window* app_win = NULL;
 
 FuncGroup groups[MAX_GROUPS];
 int ngroups = 0;

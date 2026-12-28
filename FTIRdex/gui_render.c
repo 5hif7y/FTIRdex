@@ -10,32 +10,52 @@
 static void GW_Clear_themed(GW_Window* win, uint32_t color) {
     (GW_Clear)(win, get_theme_color(color));
 }
+#undef GW_Clear
 #define GW_Clear GW_Clear_themed
 
 static void GW_FillRect_themed(GW_Window* win, int x, int y, int w, int h, uint32_t color) {
     (GW_FillRect)(win, x, y, w, h, get_theme_color(color));
 }
+#undef GW_FillRect
 #define GW_FillRect GW_FillRect_themed
 
 static void GW_DrawRect_themed(GW_Window* win, int x, int y, int w, int h, uint32_t color) {
     (GW_DrawRect)(win, x, y, w, h, get_theme_color(color));
 }
+#undef GW_DrawRect
 #define GW_DrawRect GW_DrawRect_themed
 
 static void GW_DrawLine_themed(GW_Window* win, int x1, int y1, int x2, int y2, uint32_t color) {
     (GW_DrawLine)(win, x1, y1, x2, y2, get_theme_color(color));
 }
+#undef GW_DrawLine
 #define GW_DrawLine GW_DrawLine_themed
 
 static void GW_DrawPixel_themed(GW_Window* win, int x, int y, uint32_t color) {
     (GW_DrawPixel)(win, x, y, get_theme_color(color));
 }
+#undef GW_DrawPixel
 #define GW_DrawPixel GW_DrawPixel_themed
 
 static void GW_DrawText_themed(GW_Window* win, GW_Font* font, int x, int y, const wchar_t* text, uint32_t color) {
     (GW_DrawText)(win, font, x, y, text, get_theme_color(color));
 }
+#undef GW_DrawText
 #define GW_DrawText GW_DrawText_themed
+
+// GW_LoadFont takes a file path. When the file cannot be read it falls back to
+// the system UI font; the tables and menus are laid out for a monospaced one.
+GW_Font* load_font(const char* path, float size) {
+    FILE* f = path ? fopen(path, "rb") : NULL;
+    if (f) {
+        fclose(f);
+        return GW_LoadFont(path, size);
+    }
+    char* mono = nui_gfx_find_system_font(NUI_GFX_FONT_MONO);
+    GW_Font* font = GW_LoadFont(mono, size);
+    GW_Free(mono);
+    return font;
+}
 
 void draw_text_utf8(GW_Window *win, GW_Font *font, int x, int y, const char *utf8, uint32_t color) {
     wchar_t wide[1024] = {0};
@@ -163,8 +183,8 @@ static void draw_zoom_image(GW_Window* win) {
     char header_text[512];
     snprintf(header_text, sizeof(header_text), "Visor de imagen %s - %s - (Click izquierdo para salir. Click derecho para guardar).", mode_str, name_str);
     
-    GW_Font* zf = GW_LoadFont("Segoe UI", 12.0f);
-    if (!zf) zf = GW_LoadFont("Consolas", 12.0f);
+    GW_Font* zf = load_font("Segoe UI", 12.0f);
+    if (!zf) zf = load_font("Consolas", 12.0f);
     int zh = 16;
     int zw_tmp = 0;
     wchar_t wtmp_z[4] = L"Ap";
@@ -193,8 +213,8 @@ static void draw_zoom_image(GW_Window* win) {
 
 static void draw_zoom_groups(GW_Window* win) {
     GW_Clear(win, COLOR_DARK_ZOOM_BG);
-    GW_Font* zf = GW_LoadFont("Segoe UI", 12.0f * zoom_scale);
-    if (!zf) zf = GW_LoadFont("Consolas", 12.0f * zoom_scale);
+    GW_Font* zf = load_font("Segoe UI", 12.0f * zoom_scale);
+    if (!zf) zf = load_font("Consolas", 12.0f * zoom_scale);
     int zh = 16;
     int zw_tmp = 0;
     wchar_t wtmp_z[4] = L"Ap";
@@ -262,8 +282,8 @@ static void draw_zoom_groups(GW_Window* win) {
 
 static void draw_zoom_csv(GW_Window* win) {
     GW_Clear(win, COLOR_DARK_ZOOM_BG);
-    GW_Font* zf = GW_LoadFont("Segoe UI", 12.0f * zoom_scale);
-    if (!zf) zf = GW_LoadFont("Consolas", 12.0f * zoom_scale);
+    GW_Font* zf = load_font("Segoe UI", 12.0f * zoom_scale);
+    if (!zf) zf = load_font("Consolas", 12.0f * zoom_scale);
     int zh = 16;
     int zw_tmp = 0;
     wchar_t wtmp_z[4] = L"Ap";
@@ -330,8 +350,8 @@ void theme_button_rect(int* x, int* y, int* w, int* h) {
 static void draw_zoom_menu(GW_Window* win) {
     GW_Clear(win, COLOR_DARK_ZOOM_BG);
     
-    GW_Font* zf = GW_LoadFont("Segoe UI", 12.0f * zoom_scale);
-    if (!zf) zf = GW_LoadFont("Consolas", 12.0f * zoom_scale);
+    GW_Font* zf = load_font("Segoe UI", 12.0f * zoom_scale);
+    if (!zf) zf = load_font("Consolas", 12.0f * zoom_scale);
     int zh = 16;
     int zw_tmp = 0;
     wchar_t wtmp_z[4] = L"Ap";
@@ -374,7 +394,7 @@ static void draw_zoom_menu(GW_Window* win) {
         GW_FillRect(win, rx, ry, rw, rh, COLOR_DARK_BG);
         GW_DrawRect(win, rx, ry, rw, rh, COLOR_DARK_BORDER);
 
-        GW_Font* title_f = GW_LoadFont("Segoe UI Semibold", 13.5f * zoom_scale);
+        GW_Font* title_f = load_font("Segoe UI Semibold", 13.5f * zoom_scale);
         if (!title_f) title_f = zf;
         
         draw_text_button_centered(win, title_f, rx, ry + (int)(10 * zoom_scale), rw, (int)(30 * zoom_scale), "Sobre FTIRdex", COLOR_ALERT_GREEN);
@@ -402,7 +422,7 @@ static void draw_zoom_menu(GW_Window* win) {
         GW_FillRect(win, rx, ry, rw, rh, COLOR_DARK_BG);
         GW_DrawRect(win, rx, ry, rw, rh, COLOR_DARK_BORDER);
 
-        GW_Font* title_f = GW_LoadFont("Segoe UI Semibold", 13.5f * zoom_scale);
+        GW_Font* title_f = load_font("Segoe UI Semibold", 13.5f * zoom_scale);
         if (!title_f) title_f = zf;
 
         draw_text_button_centered(win, title_f, rx, ry + (int)(10 * zoom_scale), rw, (int)(30 * zoom_scale), "Colores de Interfaz", COLOR_ALERT_GREEN);
