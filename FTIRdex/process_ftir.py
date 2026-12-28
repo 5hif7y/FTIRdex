@@ -241,6 +241,7 @@ def main():
                     
                     sorted_peaks = []
                     group_order = ["O-H", "C-H", "CO2", "C=O", "C=C", "C-O", "C-O-C"]
+                    group_order = [g for g in group_order if g in groups_db]
                     for k in groups_db.keys():
                         if k not in group_order:
                             group_order.append(k)
